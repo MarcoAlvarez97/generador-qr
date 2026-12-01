@@ -7,6 +7,7 @@
 import {
   localContarPendientes,
   localCursor,
+  localEliminar,
   localGuardar,
   localObtener,
   localPendientes,
@@ -68,6 +69,24 @@ export async function contarPendientes(): Promise<number> {
 
 // Registro del servidor -> versión local (fusión: nunca se pierde una impresión).
 async function adoptarServidor(srv: RegistroServidor, avisarAdopcion: (msg: string) => void) {
+  // Si esta PC tenía guardado en local un dato de OTRA PC con la misma clave o el
+  // mismo enlace (generado sin internet y que nunca llegó al servidor), se descarta:
+  // el registro del servidor manda y ya trae sumados los contadores de impresión.
+  const porClave = await localPorClave(srv.deviceKey)
+  const porLink = await localPorLink(srv.link)
+  const chocados = new Set<string>()
+  if (porClave && porClave.deviceId !== srv.deviceId) chocados.add(porClave.deviceId)
+  if (porLink && porLink.deviceId !== srv.deviceId) chocados.add(porLink.deviceId)
+  for (const id of chocados) {
+    await localEliminar(id)
+    avisarAdopcion(
+      'El equipo "' +
+        id +
+        '" de esta PC usaba la misma clave o el mismo enlace que "' +
+        srv.deviceId +
+        '", que ya estaba registrado en el servidor: se adoptó el registro existente para no duplicar datos.',
+    )
+  }
   const local = await localObtener(srv.deviceId)
   if (local) {
     const cambioDeDato =
