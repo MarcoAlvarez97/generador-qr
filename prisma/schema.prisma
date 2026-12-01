@@ -1,0 +1,24 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Base central de QR (servidor). Es la referencia que comparten todas las PCs:
+// deviceId, deviceKey y link son ÚNICOS, y `rev` es la revisión global que usa
+// cada PC para bajar solo lo que le falta al sincronizar.
+model Qr {
+  id            String    @id @default(cuid())
+  deviceId      String    @unique
+  deviceKey     String    @unique
+  appUrl        String
+  link          String    @unique
+  printCount    Int       @default(0)
+  lastPrintedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  rev           Int       @default(0)
+}
